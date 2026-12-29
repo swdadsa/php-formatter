@@ -1,0 +1,33 @@
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { spawn, execFileSync } = require("node:child_process");
+
+/** Launches the installed VS Code with an isolated profile and disposable fixture workspace. */
+async function main() {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "formatter-extension-test-"));
+  const workspace = path.join(root, "workspace");
+  try {
+    await fs.mkdir(path.join(workspace, ".vscode"), { recursive: true });
+    await fs.writeFile(path.join(workspace, ".vscode/settings.json"), JSON.stringify({
+      "editor.formatOnSave": false, "files.autoSave": "off", "extensions.ignoreRecommendations": true,
+      "[php]": { "editor.defaultFormatter": "local-tools.git-php-formatter-v2", "editor.formatOnSave": false },
+    }));
+    execFileSync("git", ["init", "-b", "main"], { cwd: workspace, stdio: "ignore" });
+    const binary = process.env.VSCODE_EXECUTABLE || (process.platform === "darwin" ? "/usr/local/bin/code" : "code");
+    await new Promise((resolve, reject) => {
+      const child = spawn(binary, ["--user-data-dir", path.join(root, "profile"), "--extensions-dir", path.join(root, "extensions"),
+        "--extensionDevelopmentPath=" + path.resolve(__dirname, ".."), "--extensionTestsPath=" + path.resolve(__dirname, "../tests/extension-host/index.cjs"),
+        "--disable-extensions", "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", "--wait", "--new-window", workspace],
+      { stdio: "inherit", env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("VSCODE_") && key !== "ELECTRON_RUN_AS_NODE")), FORMATTER_TEST_ROOT: workspace } });
+      const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("Extension host exceeded 90 seconds")); }, 90000);
+      child.on("error", (error) => { clearTimeout(timer); reject(error); });
+      child.on("exit", (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`Extension host exited ${code}`)); });
+    });
+    const evidence = JSON.parse(await fs.readFile(path.join(workspace, "host-result.json"), "utf8"));
+    if (!evidence.passed) throw new Error(evidence.error || "Host tests did not finish");
+    console.log(`Verified Extension Host checks: ${evidence.count}`);
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,14 @@
+.vscode/**
+src/**
+tests/**
+scripts/**
+examples/**
+coverage/**
+**/*.map
+**/*.ts
+AGENTS.md
+tsconfig.json
+package-lock.json
+.test-artifacts/**
+.gitignore
+*.vsix

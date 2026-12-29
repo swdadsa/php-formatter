@@ -1,0 +1,5 @@
+All rights reserved.
+
+This project is a private development preview. No license to redistribute the
+project is granted at this stage. Third-party components retain their own
+licenses; see THIRD_PARTY_NOTICES.md.

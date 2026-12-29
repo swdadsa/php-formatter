@@ -1,0 +1,29 @@
+# Formatter V2 Agent Guidance
+
+- Read TODO.md, docs/ARCHITECTURE.md, docs/PSR12.md and the latest docs/reviews/ handoff before changes.
+- Work only in this project. Do not alter the original formatter or application repositories.
+- Stop after each 20% milestone for external review. Do not enter the next milestone without the user's instruction.
+- Use TypeScript strict and ES2020. Keep domain free of Node, VS Code, parser libraries and infrastructure.
+- Application owns workflows and external ports. Infrastructure implements those ports. Presentation remains an editor/CLI boundary. Wire the reusable core in src/container.ts and VS Code services in src/editorContainer.ts; workers and CLI must never load vscode.
+- Use a maintained parser for PHP syntax. Do not delegate formatting to external formatters.
+- Formatting must preserve program meaning, comments, strings and heredoc payloads. Invalid or unsupported syntax returns an explicit skip result.
+- Compute edits against one immutable full-document snapshot. Use original UTF-16 offsets and enforce target ranges before applying edits.
+- Each rule has separate tests. Require idempotence, parseable output, unchanged syntax structure and unchanged out-of-scope text. Non-whitespace tokens must match except explicitly approved keyword/cast/tag normalization.
+- The default core uses Psr12Planner. Keep IndentationPlanner as the isolated foundation regression target, not a user-facing setting.
+- Use AST-derived expression boundaries to distinguish cross-line binary expressions from standalone unary statements. Do not restore operator-spelling continuation heuristics.
+- Plan spacing, structural breaks and indentation together against one original snapshot. Direct ranges preserve every newline; Git workflows explicitly opt into complete-syntax atomic structural groups. Keep unmerged edit boundaries until scope decisions are finished.
+- Treat every T_INLINE_HTML token as output, including pure whitespace. Never ignore inline nodes in semantic verification or strip their content.
+- Only AST-marked do/while tails may join a closing brace. Never infer that relationship from neighboring token text.
+- Git workflows compare a fixed raw HEAD blob with the supplied buffer. Use NUL-delimited plumbing, argument arrays, bounded processes and private temporary diffs. Never stage or write a working PHP file from the core.
+- Do not run Git working-tree content filters; enumerate candidates with ls-files and inspect buffers separately. Non-Git/error states must never fall back to whole-file formatting.
+- Check HEAD, target index object IDs and rename origins before returning Git scope. Editor-version cancellation/apply checks are added at the VS Code boundary.
+- Fix Git diff context/indicator options explicitly and authorize actual added rows, never all hunk rows. Real blocks must nest consistently in full/local plans even when opened on one source line.
+- Use worker_threads for parser/layout in the extension; track and cancel Git children and clean private job roots. Reject stale document/config/trust/cancellation results before returning or applying edits.
+- Keep onWillSaveTextDocument as the only extension-owned save formatter. If native formatOnSave explicitly selects this extension, yield to the native provider entry. Never apply or resave from onDidSave or cache a stale completed save. Do not silently change editor.formatOnSave settings.
+- Reuse canonical-path-matched open buffers in batch commands, and skip ambiguous aliases. Format Git Changed Files always enforces Git scope and never saves or stages files.
+- Parser libraries can omit trivia or accept missing EOF semicolons. Recover only verifiable whitespace, keep offsets exact, and retain independent statement-ending and output verification guards.
+- Keep custom D-group rules separate from PSR-12. Do not implement old custom rules in this project yet.
+- Write concise English comments for public functions/classes and complex logic. Keep user-facing docs in Traditional Chinese.
+- Use apply_patch for manual edits. Never edit generated dist by hand.
+- Run npm run compile and npm test before handoff. Editor changes also require npm run test:extension (isolated installed VS Code host, desktop required). Run npm run package:vsix for manifest/packaging changes; no invented repository/publisher URL.
+- TODO.md is tracked project documentation, unlike the old project's ignored TODO.

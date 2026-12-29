@@ -1,0 +1,55 @@
+{
+  "name": "git-php-formatter-v2",
+  "version": "0.1.0",
+  "displayName": "My Git PHP Formatter V2",
+  "publisher": "local-tools",
+  "license": "UNLICENSED",
+  "private": true,
+  "description": "Independent PHP formatting core with Git-scoped edits and Clean Architecture.",
+  "engines": {
+    "node": ">=22",
+    "vscode": "^1.110.0"
+  },
+  "main": "./dist/extension.js",
+  "categories": ["Formatters"],
+  "activationEvents": ["onLanguage:php"],
+  "extensionKind": ["workspace"],
+  "capabilities": { "untrustedWorkspaces": { "supported": false }, "virtualWorkspaces": { "supported": false } },
+  "contributes": {
+    "commands": [
+      { "command": "myGitPhpFormatterV2.formatCurrentFile", "title": "PHP Formatter V2: Format Current File" },
+      { "command": "myGitPhpFormatterV2.formatChangedFiles", "title": "PHP Formatter V2: Format Git Changed PHP Files" }
+    ],
+    "configuration": {
+      "title": "My Git PHP Formatter V2",
+      "properties": {
+        "myGitPhpFormatterV2.enabled": { "type": "boolean", "default": true, "scope": "language-overridable", "order": 10, "description": "Enable this formatter's providers, commands and save formatting." },
+        "myGitPhpFormatterV2.gitChangedLinesOnly": { "type": "boolean", "default": true, "scope": "language-overridable", "order": 20, "description": "Limit formatting to HEAD-to-editor-buffer changes. New files may be fully formatted. The Git Changed Files command always enforces Git scope." },
+        "myGitPhpFormatterV2.formatOnSave": { "type": "boolean", "default": true, "scope": "language-overridable", "order": 30, "description": "Enable this extension's save participant. Disable native editor.formatOnSave for PHP to use only this switch. Independent native formatter requests are not controlled by this switch." },
+        "myGitPhpFormatterV2.customRules.enabled": { "type": "boolean", "default": false, "scope": "language-overridable", "order": 40, "description": "Reserved: no custom rules are implemented in V2 yet. Changing this setting currently has no effect." },
+        "myGitPhpFormatterV2.debug": { "type": "boolean", "default": false, "scope": "language-overridable", "order": 50, "description": "Log formatting status and diagnostics, never PHP source text." },
+        "myGitPhpFormatterV2.showNotifications": { "type": "boolean", "default": false, "scope": "language-overridable", "order": 60, "description": "Show result notifications for explicit formatting commands." }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p tsconfig.json",
+    "test": "npm run compile && node --test --test-concurrency=2 tests/*.test.cjs",
+    "format:preview": "npm run compile --silent && node dist/presentation/cli.js",
+    "format:git": "npm run compile --silent && node dist/presentation/cli.js --git",
+    "test:extension": "npm run compile && node scripts/test-extension.cjs",
+    "test:vsix": "npm run package:vsix && node scripts/test-vsix.cjs",
+    "package:vsix": "vsce package --allow-missing-repository --no-rewrite-relative-links"
+  },
+  "overrides": { "@vscode/vsce": { "minimatch": "11.0.30" } },
+  "dependencies": {
+    "php-parser": "3.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.110.0",
+    "@vscode/vsce": "4.1.1",
+    "typescript": "~5.9.3"
+  }
+}
