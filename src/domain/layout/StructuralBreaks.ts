@@ -3,7 +3,7 @@ import { DelimiterPair } from "./DelimiterPairs";
 import { LayoutFacts, LayoutUnit } from "./LayoutModel";
 
 /** Plans structural newlines independently of indentation and token spelling. */
-export function structuralBreaks(units: readonly LayoutUnit[], pairs: ReadonlyMap<number, DelimiterPair>, facts: LayoutFacts, document: ParsedDocument): Map<number, string> {
+export function structuralBreaks(units: readonly LayoutUnit[], pairs: ReadonlyMap<number, DelimiterPair>, facts: LayoutFacts, document: ParsedDocument, source: string): Map<number, string> {
   const gaps = new Map<number, string>();
   let previousHeaderGroup = "opening";
   for (let i = 1; i < units.length; i += 1) {
@@ -51,6 +51,16 @@ export function structuralBreaks(units: readonly LayoutUnit[], pairs: ReadonlyMa
     if (fact.kind === "if" && fact.edge === "alternate" && fact.attributes.shortForm) {
       const index = units.findIndex((unit) => unit.start === fact.start);
       if (index > 0) gaps.set(index, "\n");
+    }
+    if (fact.kind === "traituse") {
+      const nextMember = document.syntax.find((next) => next.parent === fact.parent && next.edge === "body" && next.start >= fact.end);
+      if (!nextMember || nextMember.kind === "traituse") continue;
+      // Keep attached comments/attributes with the member, adding separation before them.
+      let next = units.findIndex((unit) => unit.start >= fact.end);
+      // A trailing ordinary comment belongs to the trait statement; PHPDoc belongs to the member.
+      while (next > 0 && units[next]?.opaque === "comment" && !units[next]!.text.startsWith("/**") &&
+          !/[\r\n]/.test(source.slice(units[next - 1]!.end, units[next]!.start))) next++;
+      if (next > 0) gaps.set(next, "\n\n");
     }
   }
   return gaps;

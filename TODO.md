@@ -2,7 +2,7 @@
 
 ## 目前狀態
 
-- 進度：80%，第四階段完成，停止等待外部 code review；交接見 `docs/reviews/80-percent.md`。
+- 進度：100% 初版階段交付，兩項第四輪 findings 已修復，停止等待最終外部 review；交接見 `docs/reviews/100-percent.md`。不是完整 PSR-12 相容認證，未支援與未驗證項目仍明列於下方 backlog。
 - 工作目錄：`/Users/finn/Documents/formatter_v2`。
 - 每階段完成後停止，等待外部 AI code review；收到繼續指示才進入下一階段。
 - 20% 是五個驗收階段的里程碑，並非已覆蓋的 PHP 語法或 PSR-12 條款比例。
@@ -83,14 +83,23 @@ Parser：<https://github.com/glayzzle/php-parser>（版本鎖定於 package-lock
 
 ## 階段 5：覆蓋補齊與交付（80–100%）
 
-- [ ] 先處理第四輪 code review。
-- [ ] 依矩陣補齊可安全實作的 PSR-12 基礎規則；不可修復項目列出原因及限制。
-- [ ] 盤點 modifier order、trait use 拆分／空行、header 群組順序、modern PHP type 語境及 unbraced controls 的可修復性；不可放寬既有驗證以勉強改寫。
-- [ ] PHP 7.4–8.3 fixtures／PHP runtime lint（可用環境）、parser AST／token 等價、idempotence、範圍外位元組不變。
-- [ ] 真實 FuelPHP／Laravel 範例：陣列＋method chain、closure、跨行布林、巢狀 ternary、templates，唯讀取樣不改原專案。
-- [ ] 效能基準、大檔／取消／錯誤復原、license／dependency audit、包內容與安裝測試。
-- [ ] VSIX、CHANGELOG、安裝與除錯說明、擴充規則指南。
-- [ ] 最終 review handoff，100% 代表約定範圍驗收完成，並非任意 PHP 語法零缺陷承諾。
+- [x] 先處理第四輪 code review：single-file window 保留 absent roots；parser failures 改安全代碼／行號，Host 驗證 Output／通知。
+- [x] 補齊安全的 modifier order、trait use 後空行、soft line-length 診斷；未實作項目明列於 PSR12 矩陣，不宣稱不能實作或已完整相容。
+- [x] 盤點 trait use 拆分、header 群組順序、modern types、unbraced controls：需要 AST/token 結構改寫者列後續，未放寬既有 AST／scope 檢查；modifier canonicalization 只容許同一完整宣告前綴。
+- [x] PHP 7.4–8.3 parser fixtures、AST／token 等價、idempotence、範圍外位元組；原生 lint 僅本機 PHP 7.4，PHP 8 原生矩陣明確未驗證。
+- [x] 合成 method chain＋array＋closure／多行布林／巢狀 ternary／template workloads，5 個真實 FuelPHP／Laravel／Blade 檔案唯讀取樣，記錄略過與磁碟 bytes/hash 不變。
+- [x] 合成 worker 效能基準、大檔／取消／錯誤復原測試，runtime license notice／npm audit／VSIX 包驗證；隔離 profile 安裝與兩種 Host 視窗實測，不冒充日常 profile 或跨平台驗證。
+- [x] 0.2.0 私有預覽 VSIX、CHANGELOG、安裝／除錯／擴充指南；公開授權維持由擁有者決定，未自行上架。
+- [x] 最終 review handoff：154 項自動測試、workspace 14＋single-file 4 項 Host 檢查、隔離安裝與抽取 worker 驗證；100% 代表受限初版階段交付，並非任意 PHP 語法零缺陷或完整 PSR-12 承諾。
+
+## 初版後能力 Backlog（不計入已交付能力）
+
+- [ ] 降低整份略過率：未分組跨行 expressions／ternaries、unbraced controls 的安全排版策略。
+- [ ] 多 trait use 拆分、header/import 結構重寫、visibility／constructor parentheses／多 properties 的獨立語意與 scope 設計。
+- [ ] PHP 8 原生 runtime、其他 OS／Cursor／remote／最低 VS Code 版本矩陣。
+- [ ] 大型 repo discovery benchmark／最佳化、已啟動 discovery Git process 的即時取消。
+- [ ] D 組 registry 與個別可切換規則；目前只有明確標示未有功能的預留設定。
+- [ ] 公開 license／publisher／repository／Marketplace 發佈決策。
 
 ## 每次 Review 的交接要求
 

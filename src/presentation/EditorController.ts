@@ -60,6 +60,8 @@ export class EditorController implements vscode.Disposable {
     const settings = this.adapters.readSettings(document);
     const source = document.getText();
     const version = document.version;
+    const folders = vscode.workspace.workspaceFolders;
+    const workspaceRoots = folders?.length ? folders.filter((folder) => folder.uri.scheme === "file").map((folder) => folder.uri.fsPath) : undefined;
     let configurationChanged = false;
     const listener = vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(EXTENSION_SECTION, document.uri)) configurationChanged = true;
@@ -68,7 +70,7 @@ export class EditorController implements vscode.Disposable {
       const result = await this.formatter.execute({ reason, settings: forceGit ? { ...settings, gitChangedLinesOnly: true } : settings,
         selectionRanges, snapshot: { filePath: document.uri.fsPath, source, version, languageId: document.languageId,
           scheme: document.uri.scheme, trusted: vscode.workspace.isTrusted,
-          workspaceRoots: (vscode.workspace.workspaceFolders ?? []).filter((folder) => folder.uri.scheme === "file").map((folder) => folder.uri.fsPath) } }, token);
+          workspaceRoots } }, token);
       if (token.isCancellationRequested || this.cancellation.token.isCancellationRequested || configurationChanged || document.isClosed ||
           document.version !== version || document.getText() !== source || !vscode.workspace.isTrusted) return [];
       if (settings.debug) this.output.appendLine(`${reason}: ${result.status}; ${result.diagnostics.join("; ")}`);

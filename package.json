@@ -1,6 +1,6 @@
 {
   "name": "git-php-formatter-v2",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "My Git PHP Formatter V2",
   "publisher": "local-tools",
   "license": "UNLICENSED",
@@ -40,6 +40,8 @@
     "format:git": "npm run compile --silent && node dist/presentation/cli.js --git",
     "test:extension": "npm run compile && node scripts/test-extension.cjs",
     "test:vsix": "npm run package:vsix && node scripts/test-vsix.cjs",
+    "test:installed": "npm run package:vsix && node scripts/test-extension.cjs --installed",
+    "benchmark": "npm run compile --silent && node scripts/benchmark.cjs",
     "package:vsix": "vsce package --allow-missing-repository --no-rewrite-relative-links"
   },
   "overrides": { "@vscode/vsce": { "minimatch": "11.0.30" } },

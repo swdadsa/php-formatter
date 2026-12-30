@@ -17,7 +17,8 @@ export class FormatEditorSnapshot {
     if (snapshot.scheme === "untitled" && settings.gitChangedLinesOnly) return skip("Git mode requires a saved file path.");
     if (snapshot.source.length > 1024 * 1024) return skip("Document exceeds the source size limit.");
     const result = await this.background.format({ filePath: snapshot.filePath, source: snapshot.source, enabled: settings.enabled,
-      gitChangedLinesOnly: settings.gitChangedLinesOnly, selectionRanges: selectionRanges?.map((range) => ({ ...range })), workspaceRoots: [...snapshot.workspaceRoots] }, token, reason === "save" ? 800 : 5000);
+      gitChangedLinesOnly: settings.gitChangedLinesOnly, selectionRanges: selectionRanges?.map((range) => ({ ...range })),
+      workspaceRoots: snapshot.workspaceRoots === undefined ? undefined : [...snapshot.workspaceRoots] }, token, reason === "save" ? 800 : 5000);
     return token.isCancellationRequested ? skip("Formatting cancelled.") : result;
   }
 }

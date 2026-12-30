@@ -3,7 +3,9 @@
 自主 PHP formatter，排版核心使用 TypeScript，語法分析使用 `php-parser`。
 不呼叫 Intelephense 或其他 formatter，不需要安裝 PHP 才能執行核心。
 
-目前完成第四階段（80%）：基礎 PSR-12 排版核心、Git buffer scope 與 VS Code extension 開發預覽。**尚未宣稱完整 PSR-12 相容，不建議直接用於未備份的正式程式碼**。第五階段的覆蓋補齊與正式交付尚未開始。
+目前完成五階段初版交付（100%，等待最終 review），版本 0.2.0。**這是有明確語法限制的開發預覽，不是完整 PSR-12 相容認證，不建議直接用於未備份的正式程式碼。**
+
+特別注意：無大括號控制流程、未分組跨行運算式等仍可能讓整份文件略過。真實 FuelPHP／Laravel 樣本中的略過情況也有記錄，見 [驗證報告](docs/VALIDATION.md)，不是所有現有 PHP 檔案都能排版。
 
 ## VS Code 安裝與設定
 
@@ -12,7 +14,7 @@
 ```sh
 npm ci
 npm run package:vsix
-code --install-extension ./git-php-formatter-v2-0.1.0.vsix
+code --install-extension ./git-php-formatter-v2-0.2.0.vsix
 ```
 
 也可在 Extensions 選單選 **Install from VSIX**。這是本機開發預覽，尚未上架 Marketplace；`local-tools` 只是本機 package publisher。也能以 F5 啟動隔離的 Extension Development Host。
@@ -54,8 +56,8 @@ Format Document／Format Selection 使用自己的 provider；selection 的行�
 - 原生 `editor.formatOnSaveMode=modifications` 可能先縮小 provider selection，不能擴大本 extension 的 Git 授權；要驗證自己的 Git scope，使用上述建議設定。
 - parser／layout 在背景 worker 執行；save budget 800ms，取消清理寬限最多約 100ms；手動／provider budget 5 秒。超時回傳無 edits，保留原文，慢速 repository 可改用手動指令。這不是即時系統的硬期限保證，磁碟清理及事件排程仍可能延後完成。
 - 套用前重新檢查 document version、原文、設定變動、cancellation、workspace trust；過期結果丟棄，手動指令使用 VS Code versioned WorkspaceEdit。
-- untrusted／virtual workspace 不啟用；非 PHP／非 file 或 untitled scheme 略過。Untitled 只允許關閉 Git 限制後排版。Git 模式要求磁碟已有可定位的 regular `.php` 路徑。
-- UTF-8 source 上限 1 MiB；混合 HTML／不完整或未支援語法保留原文。批次探索可取消，但已開始的一個 Git 子指令仍可能等待其 10 秒上限；大 repository 效能最佳化留在第五階段。
+- untrusted／virtual workspace 不啟用；非 PHP／非 file 或 untitled scheme 略過。Untitled 只允許關閉 Git 限制後排版。Git 模式要求磁碟已有可定位的 regular `.php` 路徑；無資料夾視窗可依目前檔案探索 Git，不需要先開 workspace。明確提供空 workspace roots 的 API 呼叫仍拒絕路徑，批次指令仍只處理 workspace 內檔案。
+- UTF-8 source 上限 1 MiB；混合 HTML／不完整或未支援語法保留原文。批次探索可取消，但已開始的一個 Git 子指令仍可能等待其 10 秒上限；大型 repository 的列舉最佳化仍屬後續工作。
 - macOS 路徑別名透過 canonical path 重用 buffer；同一路徑若同時有多個 alias documents，批次指令保守略過，避免選錯來源。
 - VSIX 包含開發文件及 runtime parser。尚未決定公開授權，目前 `UNLICENSED`，不代表已授權散布；第三方 parser 維持自己的授權。
 
@@ -81,6 +83,9 @@ CLI 將結果印到 stdout，不修改原檔。退出碼：0 成功（含無須�
 - 基礎運算子、逗號、分號、呼叫、nullable／union／intersection／reference／variadic 的語境空白。
 - class／function／closure／control braces、statement 換行、switch／case、match arms、alternative syntax 原樣排版。
 - 依語境小寫關鍵字、literal values 與 built-in types；保護 names、members、constants、named arguments 與 attribute names。
+- 完整且無註解分隔的 declaration modifier 前綴：abstract／final → visibility → static；保護 readonly／註解特殊前綴，不改可見性或補型別。
+- trait use 群組與後續成員間空行，保留 inline 註解、PHPDoc 與 attributes 歸屬；不拆分多 trait 的單一 use。
+- 超過 120 字元只提供不含原文的 `[LONG_LINE]` 診斷，不強制重寫字串或換行。
 - 檔頭區塊空行、multiline extends／implements 與 group imports 基本排版。
 - 全文件模式正規化程式碼換行為 LF、尾端空白、唯一結尾 LF，安全時移除 final close tag。
 - 字串、註解文字、heredoc／nowdoc payload 與 terminator indentation 保護；literal／block comment 內的 CRLF 不改寫。
@@ -141,7 +146,9 @@ Baseline 使用 raw HEAD blob，未執行 Git clean/smudge 或 textconv。LF／C
 - [TODO.md](TODO.md)：完整五階段計劃與勾選進度。
 - [架構](docs/ARCHITECTURE.md)：檔案責任、資料流與依賴方向。
 - [PSR-12 矩陣](docs/PSR12.md)：已完成、待做與刻意不自動修改的規則。
-- [80% Review](docs/reviews/80-percent.md)：本次 review 修正、extension 交付與已知限制。
+- [100% Review](docs/reviews/100-percent.md)：本次 review 修正、初版交付與已知限制。
+- [驗證報告](docs/VALIDATION.md)：版本矩陣、唯讀真實樣本、效能數據與未驗證項目。
+- [擴充指南](docs/EXTENDING.md)：新增規則時的架構與驗收要求。
 
 測試使用 Node 內建 test runner，覆蓋縮排、受保護內容、範圍、token 完整性、idempotence 和架構。
 格式化後重新解析並檢查 AST 結構與 canonical token 序列；只有明確允許的 keyword／cast／tag 正規化可改 token。
@@ -151,3 +158,12 @@ Baseline 使用 raw HEAD blob，未執行 Git clean/smudge 或 textconv。LF／C
 
 開發驗證：`npm run compile`、`npm test`、`npm run test:extension`、`npm run test:vsix`（含打包及抽取後 worker 驗證，需要 unzip）。
 Host 測試使用已安裝的 VS Code，建立獨立 user-data/extensions directories 及 temporary Git repository，不改使用者設定。macOS 預設 `/usr/local/bin/code`，其他環境透過 `VSCODE_EXECUTABLE` 指定；測試需要能啟動桌面視窗。
+
+`npm run test:installed` 會將 VSIX 安裝進隔離 profile，再從該安裝目錄執行 Host tests；不安裝到平常使用的 VS Code。`npm run benchmark` 使用合成資料量測，不讀正式原碼。
+
+## 除錯
+
+1. 確認右下角 language mode 為 PHP；Git 模式還要有磁碟上的 `.php` 路徑。
+2. 開啟 `myGitPhpFormatterV2.debug`，查看 Output → PHP Formatter V2。Parser 錯誤只顯示 `[PHP_PARSE_ERROR]` 與行號，不記錄原始 token；到該行自行檢查語法。
+3. `unchanged` 可能代表相對 HEAD 沒有變更，不等於整份文件已符合 PSR-12；`skipped` 表示原文被保留，依診斷確認不支援語法、Git 問題或超時。
+4. 超時可改用手動指令；不要為了通過排版而關閉 AST／token／範圍驗證。完整能力與保守略過項目見 PSR12 矩陣。

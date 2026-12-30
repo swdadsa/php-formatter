@@ -8,6 +8,7 @@ import { unitText } from "./SpacingPolicy";
 import { structuralBreaks } from "./StructuralBreaks";
 import { hasSafeStatementEnding } from "./StatementEndingPolicy";
 import { selectAtomicRangeEdits } from "../scope/AtomicRangeEdits";
+import { orderedModifiers } from "./ModifierOrder";
 
 /** Plans PSR-12 whitespace and approved token normalization against original offsets. */
 export class Psr12Planner implements FormattingPlanner {
@@ -24,6 +25,7 @@ export class Psr12Planner implements FormattingPlanner {
     const structural = ranges === undefined;
     const units = getLayoutUnits(source, document).filter((unit) => !structural || unit.kind !== "T_CLOSE_TAG");
     const facts = annotateSyntax(source, document, units);
+    const modifiers = orderedModifiers(source, document, units, ranges);
     if ((structural || !document.tokens.some((token) => token.kind === "T_CLOSE_TAG")) && !hasSafeStatementEnding(units, facts)) {
       throw new Error("Cannot safely format a missing or implicit statement terminator.");
     }
@@ -33,7 +35,7 @@ export class Psr12Planner implements FormattingPlanner {
       const grouped = [...pairs.values()].some((pair) => !pair.block && units[pair.open]!.start < range.start && units[pair.close]!.start >= range.end);
       if (!grouped) throw new Error("Unsupported AST expression continuation outside a delimited expression.");
     }
-    const gaps = renderGaps(source, units, pairs, facts, structuralBreaks(units, pairs, facts, document), structural, document);
+    const gaps = renderGaps(source, units, pairs, facts, structuralBreaks(units, pairs, facts, document, source), structural, document);
     const edits: TextEdit[] = [];
     const add = (start: number, end: number, replacement: string) => {
       const edit = minimalEdit(source, start, end, replacement);
@@ -59,7 +61,7 @@ export class Psr12Planner implements FormattingPlanner {
           offset += before[part]!.length;
         }
       } else add(start, unit.start, gap);
-      add(unit.start, unit.end, unitText(unit, facts));
+      add(unit.start, unit.end, unitText(modifiers.get(unit.start) ?? unit, facts));
     }
     const last = units[units.length - 1];
     if (last) add(last.end, source.length, structural ? "\n" : source.slice(last.end));

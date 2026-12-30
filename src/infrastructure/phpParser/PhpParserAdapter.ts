@@ -53,7 +53,11 @@ export class PhpParserAdapter implements PhpParser {
         syntax: extractSyntaxFacts(ast), semanticKey: buildSemanticKey(ast),
       } };
     } catch (error) {
-      return { ok: false, message: error instanceof Error ? error.message : "PHP parse failed." };
+      // Parser exception messages embed source tokens; never forward them across this boundary.
+      const value = error && typeof error === "object" ? (error as { lineNumber?: unknown }).lineNumber : undefined;
+      const line = typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+      return { ok: false, code: "PHP_PARSE_ERROR", line,
+        message: `[PHP_PARSE_ERROR] PHP syntax could not be parsed${line === undefined ? "." : ` at line ${line}.`}` };
     }
   }
 }

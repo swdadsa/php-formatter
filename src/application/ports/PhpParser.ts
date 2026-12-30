@@ -1,6 +1,6 @@
 import { ParseResult } from "../../domain/formatting/Model";
 
-/** Parses the entire source snapshot without formatting or writing it. */
+/** Parses snapshots without writing; failures must contain safe metadata, never source excerpts. */
 export interface PhpParser {
   parse(source: string): ParseResult;
 }

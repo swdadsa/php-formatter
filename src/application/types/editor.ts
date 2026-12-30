@@ -17,7 +17,7 @@ export type EditorSnapshot = {
   languageId: string;
   scheme: string;
   trusted: boolean;
-  workspaceRoots: readonly string[];
+  workspaceRoots?: readonly string[];
 };
 
 export type EditorFormatRequest = {

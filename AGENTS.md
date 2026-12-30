@@ -13,6 +13,9 @@
 - Use AST-derived expression boundaries to distinguish cross-line binary expressions from standalone unary statements. Do not restore operator-spelling continuation heuristics.
 - Plan spacing, structural breaks and indentation together against one original snapshot. Direct ranges preserve every newline; Git workflows explicitly opt into complete-syntax atomic structural groups. Keep unmerged edit boundaries until scope decisions are finished.
 - Treat every T_INLINE_HTML token as output, including pure whitespace. Never ignore inline nodes in semantic verification or strip their content.
+- Parser failures crossing the port must include only safe codes/numeric locations/static descriptions, never raw exception messages or token snippets. Test both diagnostics and editor Output/notifications.
+- Preserve absent workspaceRoots as undefined for single-file windows; explicit [] still denies all paths. Batch discovery remains workspace-scoped.
+- Modifier ordering may canonicalize only complete AST declaration prefixes with identical semantic flags; preserve comment-separated/readonly prefixes and partially authorized runs. Never globally sort/filter tokens to satisfy verification.
 - Only AST-marked do/while tails may join a closing brace. Never infer that relationship from neighboring token text.
 - Git workflows compare a fixed raw HEAD blob with the supplied buffer. Use NUL-delimited plumbing, argument arrays, bounded processes and private temporary diffs. Never stage or write a working PHP file from the core.
 - Do not run Git working-tree content filters; enumerate candidates with ls-files and inspect buffers separately. Non-Git/error states must never fall back to whole-file formatting.
@@ -27,3 +30,4 @@
 - Use apply_patch for manual edits. Never edit generated dist by hand.
 - Run npm run compile and npm test before handoff. Editor changes also require npm run test:extension (isolated installed VS Code host, desktop required). Run npm run package:vsix for manifest/packaging changes; no invented repository/publisher URL.
 - TODO.md is tracked project documentation, unlike the old project's ignored TODO.
+- Keep docs/PSR12.md, docs/VALIDATION.md and the latest review handoff honest about unsupported syntax, runtime versus parser tests, measured performance, and private licensing. A milestone percentage is not PSR-12 certification.

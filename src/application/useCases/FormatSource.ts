@@ -3,6 +3,7 @@ import { applyEdits, haveEquivalentTokens, validateEditScope, validateRanges } f
 import { FormatResult, FormattingPlanner, LineRange } from "../../domain/formatting/Model";
 import { getUnsupportedReasons } from "../../domain/formatting/SupportedSyntaxPolicy";
 import { verifyPsr12Output } from "../../domain/formatting/OutputVerification";
+import { lineDiagnostics } from "../../domain/formatting/LineDiagnostics";
 
 /** Defines caller-controlled scope without importing editor or Git APIs. */
 export type FormatRequest = {
@@ -33,7 +34,7 @@ export class FormatSource {
       }
       const edits = this.planner.plan(source, parsed.document, ranges, { allowStructuralRanges });
       validateEditScope(source, edits, ranges);
-      if (edits.length === 0) return { status: "unchanged", text: source, edits, diagnostics: [] };
+      if (edits.length === 0) return { status: "unchanged", text: source, edits, diagnostics: lineDiagnostics(source, ranges) };
       const text = applyEdits(source, edits);
       if (ranges !== undefined && !allowStructuralRanges &&
           JSON.stringify(source.match(/\r\n|\r|\n/g)) !== JSON.stringify(text.match(/\r\n|\r|\n/g))) {
@@ -45,7 +46,8 @@ export class FormatSource {
         : haveEquivalentTokens(parsed.document.tokens, verified.document.tokens))) {
         return skip("Output verification rejected a syntax or non-whitespace token change.");
       }
-      return { status: "formatted", text, edits, diagnostics: [] };
+      // Range diagnostics use original line numbers; structural edits may change output numbering.
+      return { status: "formatted", text, edits, diagnostics: lineDiagnostics(ranges === undefined ? text : source, ranges) };
     } catch (error) {
       return skip(error instanceof Error ? error.message : "Formatting failed.");
     }

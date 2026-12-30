@@ -25,6 +25,8 @@ container.ts：組裝 parser、純 planner 與 use case
 | `domain/layout/SyntaxIndex.ts` | 查詢自有 syntax facts 的 parent／child／edge 關係 |
 | `domain/layout/AnnotateSyntax.ts` | syntax facts → token roles、body braces、header／statement 邊界 |
 | `domain/layout/SpacingPolicy.ts` | 依語境決定行內空白及允許的 token 正規化 |
+| `domain/layout/ModifierOrder.ts` | 只對完整 AST 宣告前綴排序；註解／readonly／partial range 保護 |
+| `domain/formatting/LineDiagnostics.ts` | 只回傳行號及靜態描述的 soft length 診斷 |
 | `domain/layout/DelimiterPairs.ts` | 一次匹配括號，辨識容器自身的跨行性而非子容器換行 |
 | `domain/layout/StructuralBreaks.ts` | 規劃宣告、控制區塊、statements、headers、lists 的換行 |
 | `domain/layout/LayoutRenderer.ts` | 依規劃後的行配置建立 indentation，不寫入文件 |
@@ -67,7 +69,7 @@ container.ts：組裝 parser、純 planner 與 use case
 6. 匹配括號、規劃 structural gaps，依「規劃後的行」計算 indentation。`call([` 的兩個開啟括號共享同一行的基準，closing brackets 使用各自的開啟基準。
 7. 每個 unit gap 與允許改寫的 token 產生最小原始 edit，合併相鄰 edits；不在多條規則之間修改 source 或反覆重新算行號。
 8. application 再驗證整批範圍後一次套用。
-9. 重解析結果，要求 AST semantic key 與 canonical tokens 相同；canonicalization 只允許受辨識的 keyword／type casing、casts、PHP tags。
+9. 重解析結果，要求 AST semantic key 與 canonical tokens 相同；canonicalization 只允許受辨識的 keyword／type casing、casts、PHP tags，以及 AST 宣告位置完整 modifier prefixes 的排序。Modifier 不能跨註解或移到其他宣告，AST flags 仍必須完全相同。
 10. 若任何檢查失敗，整批回傳原文與診斷。
 
 ## 兩種範圍模式
@@ -103,6 +105,8 @@ Git 流程可透過 API／唯讀 CLI／VS Code 使用；D 組規則尚未實作�
 6. 再檢查 HEAD、target index identity 與 rename origin；有競爭就 skip，不交出失效範圍。
 7. application 將 Git 行與 selection 相交，交給同一份 source 的 formatting use case。
 
+`workspaceRoots === undefined` 表示沒有額外 workspace 限制，仍依檔案探索正常 Git repository；`[]` 表示明確沒有任何路徑被允許，不可一律合併成相同語意。無資料夾視窗保留 undefined；batch 的 roots 仍來自 workspace。
+
 Git runner 關閉 pager／optional locks／fsmonitor，清除 inherited GIT_* repository overrides，使用 literal pathspec 的命令限定於支援的 plumbing。Git 2.39 的 check-ignore／check-attr 本身接受 literal paths，不能套用 --literal-pathspecs。
 候選探索列出 tracked／untracked PHP 路徑（包括 clean files）；每個 buffer 最終是否有變更由 inspect 決定，並不呼叫可能執行 filters 的 working-tree diff。
 
@@ -122,3 +126,7 @@ Git runner 關閉 pager／optional locks／fsmonitor，清除 inherited GIT_* re
 
 VS Code 原生的 formatting participant 是獨立功能，無法由自有 `formatOnSave` 攔截它的所有 requests；README 明確要求使用者選擇單一儲存入口。本 extension 不偷偷改動使用者設定。
 API 參考：[VS Code API](https://code.visualstudio.com/api/references/vscode-api)。
+
+## 診斷與隱私
+
+Parser adapter 不向外傳遞原始 exception.message。語法錯誤只含 `PHP_PARSE_ERROR`、可驗證的數字行號與靜態訊息；port 契約要求其他 parser 實作遵守同樣限制。Output／notifications 共用該安全 diagnostics，不各自重做不可靠的 regex 遮罩。Core result.text 與 CLI stdout 本來就是格式化原文，不是診斷記錄。

@@ -31,9 +31,34 @@ async function runChecks() {
   git("add", "."); git("commit", "-m", "baseline");
   const document = await vscode.workspace.openTextDocument(file);
   await vscode.window.showTextDocument(document);
-  await vscode.extensions.getExtension("local-tools.git-php-formatter-v2").activate();
+  const extension = vscode.extensions.getExtension("local-tools.git-php-formatter-v2");
+  await extension.activate();
+  if (process.env.FORMATTER_INSTALLED_PATH) assert.equal(extension.extensionPath, process.env.FORMATTER_INSTALLED_PATH);
   const replace = async (text) => apply(document, [vscode.TextEdit.replace(new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length)), text)]);
   const edits = async () => (await vscode.commands.executeCommand("vscode.executeFormatDocumentProvider", document.uri, { tabSize: 4, insertSpaces: true })) ?? [];
+
+  if (process.env.FORMATTER_TEST_MODE === "single-file") {
+    assert.equal(vscode.workspace.workspaceFolders, undefined);
+    await vscode.workspace.getConfiguration().update("[php]", { "editor.defaultFormatter": "local-tools.git-php-formatter-v2", "editor.formatOnSave": false }, vscode.ConfigurationTarget.Global);
+    await check("single-file provider discovers Git and protects unchanged rows", async () => {
+      await replace(baseline.replace("$a=1", "$a=70")); await apply(document, await edits());
+      assert.equal(document.getText(), "<?php\n$a = 70;\n$b=2;\n$c=3;\n");
+    });
+    await check("single-file command discovers Git without workspace roots", async () => {
+      await replace(baseline.replace("$a=1", "$a=80"));
+      await vscode.commands.executeCommand("myGitPhpFormatterV2.formatCurrentFile");
+      assert.equal(document.getText(), "<?php\n$a = 80;\n$b=2;\n$c=3;\n");
+    });
+    await check("single-file save uses Git changes rather than full-document fallback", async () => {
+      await replace(baseline.replace("$a=1", "$a=90")); await document.save();
+      assert.equal(await fs.readFile(file, "utf8"), "<?php\n$a = 90;\n$b=2;\n$c=3;\n");
+    });
+    await check("single-file batch command does not invent a workspace", async () => {
+      const text = document.getText(); await vscode.commands.executeCommand("myGitPhpFormatterV2.formatChangedFiles");
+      assert.equal(document.getText(), text);
+    });
+    return;
+  }
 
   await check("clean Git document returns no edits", async () => assert.deepEqual(await edits(), []));
   await check("dirty buffer changes only Git lines and remains idempotent", async () => {
@@ -96,6 +121,26 @@ async function runChecks() {
     try { await document.save(); assert.equal(document.getText(), "<?php\n$a = 60;\n$b=2;\n$c=3;\n"); assert.equal(saves, 1); assert.deepEqual(await edits(), []); }
     finally { listener.dispose(); }
     await vscode.workspace.getConfiguration("editor", { uri: document.uri, languageId: "php" }).update("formatOnSave", false, vscode.ConfigurationTarget.Workspace, true);
+  });
+
+  await check("invalid PHP diagnostics remain source-free in Output and notifications", async () => {
+    const { FormatEditorSnapshot } = require("../../dist/application/useCases/FormatEditorSnapshot");
+    const { WorkerFormatter } = require("../../dist/infrastructure/workers/WorkerFormatter");
+    const worker = new WorkerFormatter(); const messages = [];
+    const original = vscode.window.showInformationMessage;
+    const settings = { ...readSettings(document), gitChangedLinesOnly: false, debug: true, showNotifications: true };
+    const controller = new EditorController(new FormatEditorSnapshot(worker), { listPhpCandidates: async () => ({ files: [], diagnostics: [] }) },
+      { appendLine: (message) => messages.push(message) }, { readSettings: () => settings, openDocument: openPhpDocument });
+    const token = new vscode.CancellationTokenSource();
+    try {
+      vscode.window.showInformationMessage = (message) => { messages.push(message); return Promise.resolve(undefined); };
+      for (const source of ["<?php $x='first' 'PRIVATE_DATA';", "<?php $x=1 PRIVATE_IDENTIFIER;"]) {
+        await replace(source);
+        assert.deepEqual(await controller.plan(document, "command", token.token), []);
+      }
+      assert.equal(messages.length, 4); assert.doesNotMatch(messages.join("\n"), /PRIVATE|first|unexpected/);
+      assert.match(messages.join("\n"), /PHP_PARSE_ERROR/);
+    } finally { vscode.window.showInformationMessage = original; token.dispose(); controller.dispose(); worker.dispose(); }
   });
 
   const output = vscode.window.createOutputChannel("Formatter adapter test");

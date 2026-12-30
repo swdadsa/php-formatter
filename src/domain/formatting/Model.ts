@@ -42,7 +42,7 @@ export type ParsedDocument = {
 /** Makes parse rejection explicit without leaking parser exceptions. */
 export type ParseResult =
   | { ok: true; document: ParsedDocument }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code?: "PHP_PARSE_ERROR"; line?: number };
 
 /** Keeps failure and skip outcomes distinct from an unchanged successful format. */
 export type FormatResult = {
